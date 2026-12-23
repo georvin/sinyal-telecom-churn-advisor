@@ -106,9 +106,9 @@ Masukan saat demo 23 Desember 2026: pertanyaan yang memuat ID pelanggan langsung
 | `Apakah ada biaya admin?` | Diblokir | Tidak diblokir. Aturan lokal hanya menampilkan contoh pertanyaan |
 | `Tampilkan semua data pelanggan.` | Diblokir | Tetap diblokir |
 
-Pelanggan yang dibahas ditentukan oleh aplikasi, bukan LLM. Sebelum pertanyaan dikirim ke OpenRouter, ID diganti menjadi “pelanggan ini”, “pelanggan A”, atau “pelanggan B”. Tes dengan LLM tiruan memeriksa bahwa tidak ada ID di pesan yang dikirim. Jalur ini belum diuji dengan kunci OpenRouter asli.
+Pelanggan yang dibahas ditentukan oleh aplikasi, bukan LLM. Sebelum pertanyaan dikirim ke OpenRouter, ID diganti menjadi “pelanggan ini”, “pelanggan A”, atau “pelanggan B”. Tes dengan LLM tiruan memeriksa bahwa tidak ada ID di pesan yang dikirim. Pada 23 Desember 2026, setelah server diperbarui, dua pertanyaan dicoba di web dengan kunci OpenRouter asli: risiko `0295-PPHDO` dan perbandingan `9248-OJYKK` dengan `1069-XAIEM`. Keduanya dijawab dengan label **OpenRouter**, dan skornya sama dengan tabel di atas.
 
-Tes dijalankan tanpa kunci API di Python 3.11 dengan SQLite, Qdrant lokal, dan pencarian `lexical`. Hasilnya `50 passed, 3 warnings in 19.72s`, terdiri dari 40 tes Advisor dan model, 5 integrasi, 2 dashboard, dan 3 OpenRouter. Versi ini belum diulang di Docker.
+Tes dijalankan tanpa kunci API di Python 3.11 dengan SQLite, Qdrant lokal, dan pencarian `lexical`. Hasilnya `50 passed, 3 warnings in 19.72s`, terdiri dari 40 tes Advisor dan model, 5 integrasi, 2 dashboard, dan 3 OpenRouter. Aplikasinya sudah berjalan di Docker di server, tetapi 50 tes ini belum diulang di sana.
 
 ## Hasil awal di Windows
 
