@@ -1,0 +1,23 @@
+# Tambahan untuk server publik. Dipakai bersama docker-compose.yml.
+# Isi SITE_ADDRESS di .env dengan alamat website tanpa https://.
+services:
+  postgres:
+    restart: unless-stopped
+  qdrant:
+    restart: unless-stopped
+  mlflow:
+    restart: unless-stopped
+  app:
+    restart: unless-stopped
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: ["caddy", "reverse-proxy", "--from", "${SITE_ADDRESS:?Isi SITE_ADDRESS di .env}", "--to", "app:8501"]
+    ports: ["80:80", "443:443"]
+    volumes: ["caddy:/data"]
+    depends_on:
+      app:
+        condition: service_started
+
+volumes:
+  caddy:
