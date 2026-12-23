@@ -1,0 +1,21 @@
+.venv*/
+.env
+.env.*
+!.env.example
+artifacts/
+*.log
+*.py[cod]
+__pycache__/
+.pytest_cache/
+mlruns/
+mlartifacts/
+*.db
+*.db-*
+*.sqlite*
+.DS_Store
+.ipynb_checkpoints/
+.streamlit/secrets.toml
+prioritas_kontak.csv
+# Dokumen internal kelompok, tidak diunggah
+*.docx
+*.pptx

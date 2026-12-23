@@ -1,0 +1,74 @@
+name: telecom-churn-advisor-kelompok
+
+x-runtime: &runtime
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_NAME: telco
+  DB_USER: advisor
+  DB_PASSWORD: ${POSTGRES_PASSWORD:-local_demo_only}
+  MLFLOW_TRACKING_URI: http://mlflow:5000
+  QDRANT_URL: http://qdrant:6333
+  ARTIFACT_DIR: /app/artifacts
+  EMBEDDING_MODE: semantic
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: advisor
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local_demo_only}
+      POSTGRES_DB: telco
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U advisor -d telco"]
+      interval: 5s
+      timeout: 5s
+      retries: 25
+  qdrant:
+    image: qdrant/qdrant:v1.16.1
+    volumes: ["vectors:/qdrant/storage"]
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v3.5.1
+    command: ["mlflow", "server", "--host", "0.0.0.0", "--port", "5000", "--workers", "1", "--allowed-hosts", "mlflow:5000,localhost:*,127.0.0.1:*", "--backend-store-uri", "sqlite:////tracking/mlflow.db", "--serve-artifacts", "--artifacts-destination", "/tracking/files"]
+    environment:
+      MLFLOW_DISABLE_TELEMETRY: "true"
+    volumes: ["tracking:/tracking"]
+    ports: ["127.0.0.1:${MLFLOW_PORT:-5000}:5000"]
+  pipeline:
+    build:
+      context: .
+      target: pipeline
+    environment: *runtime
+    volumes: ["models:/app/artifacts"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mlflow:
+        condition: service_started
+      qdrant:
+        condition: service_started
+  app:
+    build:
+      context: .
+      target: app
+    environment:
+      <<: *runtime
+      DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openrouter/free}
+    ports: ["127.0.0.1:${ADVISOR_PORT:-8501}:8501"]
+    volumes: ["models:/app/artifacts:ro"]
+    depends_on:
+      pipeline:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health')"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+
+volumes:
+  db:
+  vectors:
+  tracking:
+  models:
