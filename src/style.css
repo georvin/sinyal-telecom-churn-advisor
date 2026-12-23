@@ -63,3 +63,7 @@ h3.section {font-size:18px;letter-spacing:-.4px;font-weight:700;padding:0;margin
 .st-key-navigation button p {font-size:14px;font-weight:620}
 [data-testid="stChatMessage"] {background:white;border:1px solid #e1e7f0;padding:16px;border-radius:14px}
 @media(max-width:850px){.block-container{padding:1.15rem}.hero h1{font-size:27px}.brand{font-size:17px}.status{font-size:11px}.brand small{font-size:9px}.topbar{gap:10px}.kpi{padding:15px}.chip{font-size:11px}.focus .score{font-size:30px}.rowtitle{flex-wrap:wrap}.st-key-navigation [data-testid="stHorizontalBlock"]{display:grid;grid-template-columns:1fr 1fr;gap:.4rem}.st-key-navigation [data-testid="stColumn"]{min-width:0;width:100%}.st-key-navigation button p{font-size:12px}}
+@media (max-width:640px) {
+  [data-testid="stChatMessage"] table {display:block;max-width:100%;overflow-x:auto;font-size:.8rem}
+  [data-testid="stChatMessage"] :is(th,td) {padding:.3rem .4rem!important}
+}

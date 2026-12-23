@@ -37,3 +37,25 @@ def test_workflow(monkeypatch):
     assert not any("Diblokir" in item.value for item in app.caption)
     click("Evaluasi model")
     assert len(app.metric) == 5
+
+
+def test_customer_ids_in_chat(monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "")
+    monkeypatch.setenv("DASHBOARD_PASSWORD", "")
+    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=150).run()
+    next(b for b in app.button if b.label == "AI Advisor").click().run()
+    selected = app.session_state["selected"]
+
+    def ask(question):
+        app.chat_input[0].set_value(question).run()
+        assert not app.exception and not app.error
+        assert app.session_state["selected"] == selected
+        return app.session_state["discussions"][selected][-1][1], [m.value for m in app.markdown]
+
+    result, shown = ask("mengapa pelanggan 0295-PPHDO beresiko churn?")
+    assert result["mode"] == "Aturan lokal"
+    assert any(text.startswith("**Pelanggan 0295-PPHDO**") for text in shown)
+    result, shown = ask("compare faktor resiko pelanggan 9248-OJYKK dan 1069-XAIEM")
+    assert any("|  | 9248-OJYKK | 1069-XAIEM |" in text for text in shown)
+    result, shown = ask("mengapa pelanggan 1234-ABCDE beresiko churn?")
+    assert result["mode"] == "Petunjuk"

@@ -56,7 +56,7 @@ Compose menggunakan nama proyek `telecom-churn-advisor-kelompok`. Empat volume m
 
 1. Buka **Ringkasan**. Pada uji Docker, 118 pelanggan berada di kelompok risiko tinggi, 285 sedang, dan 1.006 rendah.
 2. Di **Prioritas kontak**, kosongkan pencarian ID, pilih **Semua** untuk risiko dan kontrak, lalu pilih **Jumlah prioritas → 20**. Pilih satu baris untuk melihat profil serta lima faktor SHAP. **Ekspor CSV** mengunduh daftar yang sedang tampil.
-3. Klik **Diskusikan di AI Advisor**. Coba tiga tombol di bawah. Setiap pertanyaan diproses terpisah untuk pelanggan yang dipilih.
+3. Klik **Diskusikan di AI Advisor**. Coba tiga tombol di bawah. Setiap pertanyaan diproses terpisah. Tanpa ID, jawabannya untuk pelanggan yang dipilih. Tulis satu ID untuk menanyakan pelanggan lain, atau dua ID untuk membandingkan, misalnya **“Bandingkan 9248-OJYKK dan 1069-XAIEM”**.
 4. Buka **Evaluasi model → Audit data, fitur, dan eksperimen MLflow → Unduh hasil eksperimen** untuk menyimpan `report.json` dari pelatihan yang sedang digunakan.
 
 | Tombol | Yang perlu diperiksa |
@@ -69,7 +69,7 @@ Compose menggunakan nama proyek `telecom-churn-advisor-kelompok`. Empat volume m
 
 ## OpenRouter
 
-OpenRouter bersifat opsional. Tanpa kunci, aturan lokal memilih fungsi untuk membaca profil, menghitung risiko, dan mencari bukti di PDF. Dengan kunci, LangChain meminta model memilih fungsi. Aplikasi memeriksa pilihan tersebut dan menambahkan fungsi yang diperlukan. Model juga dapat menyusun ringkasan atau pembuka telepon. **Model klasifikasi tetap menghitung skor secara lokal dan SHAP menjelaskan kontribusi fiturnya.**
+OpenRouter bersifat opsional. Tanpa kunci, aturan lokal memilih fungsi untuk membaca profil, menghitung risiko, dan mencari bukti di PDF. Dengan kunci, LangChain meminta model memilih fungsi. Aplikasi memeriksa pilihan tersebut dan menambahkan fungsi yang diperlukan. ID pelanggan dibaca oleh aplikasi dan diganti dengan sebutan umum sebelum pertanyaan dikirim ke model. Model juga dapat menyusun ringkasan atau pembuka telepon. **Model klasifikasi tetap menghitung skor secara lokal dan SHAP menjelaskan kontribusi fiturnya.**
 
 ### Mengaktifkan OpenRouter tanpa menyertakan kunci dalam proyek
 
@@ -94,6 +94,7 @@ Muat ulang dashboard dan klik **Faktor risiko**. Pesan **API key OpenRouter teri
 | **OpenRouter + kutipan lokal** atau **OpenRouter + naskah lokal** | Pilihan fungsi diterima. Aplikasi memakai teks lokal ketika ringkasan atau naskah tidak tersedia atau gagal diperiksa. |
 | **Aturan lokal** | Kunci kosong. Aplikasi memakai aturan lokal sejak awal. |
 | **Cadangan lokal** | Permintaan ke model gagal atau tidak menghasilkan pilihan fungsi yang dapat digunakan. Aplikasi tetap menjawab memakai aturan lokal. |
+| **Petunjuk** | Pertanyaan perlu dilengkapi, misalnya ID tidak ditemukan atau lebih dari dua pelanggan. Fungsi dan model eksternal tidak dipanggil. |
 | **Diblokir** | Pemeriksaan masukan menolak permintaan sebelum memanggil fungsi atau model eksternal. |
 
 Untuk kembali ke mode lokal, pastikan `OPENROUTER_API_KEY` kosong di lingkungan terminal dan di `.env` proyek jika ada. Jalankan `docker compose up -d --no-deps --force-recreate app` tanpa berkas kunci eksternal.
@@ -223,20 +224,20 @@ Setelah pipeline selesai dan empat layanan lain masih aktif, jalankan perintah b
 docker compose run --rm --no-deps pipeline python -m pytest -q -p no:cacheprovider tests
 ```
 
-Pada 23 Desember 2026, **seluruh 24 tes lulus**. Terminal menampilkan `24 passed, 3 warnings in 25.84s`. Tiga `PendingDeprecationWarning` berasal dari fungsi pewarnaan Matplotlib yang dipanggil oleh SHAP. Durasi dan peringatan dapat berbeda pada eksekusi lain.
+Pada 23 Desember 2026, 24 tes lulus di Docker dengan hasil `24 passed, 3 warnings in 25.84s`. Setelah itu AI Advisor diperbaiki dan 26 tes ditambahkan. **Seluruh 50 tes lulus** di lingkungan lokal dengan SQLite dan pencarian kata kunci (`50 passed, 3 warnings in 19.72s`). Versi 50 tes belum diulang di Docker. Tiga `PendingDeprecationWarning` berasal dari fungsi pewarnaan Matplotlib yang dipanggil oleh SHAP. Durasi dan peringatan dapat berbeda pada eksekusi lain.
 
 | Modul | Kasus | Cakupan |
 |---|---:|---|
-| [Data, model, dan Advisor](tests/test_advisor.py) | 15 | Pembagian data, urutan skor, MLflow, dokumen, pemilihan fungsi, kutipan, dan penolakan permintaan. |
+| [Data, model, dan Advisor](tests/test_advisor.py) | 40 | Pembagian data, urutan skor, MLflow, dokumen, pemilihan fungsi, kutipan, pertanyaan dengan ID, perbandingan dua pelanggan, dan penolakan permintaan. |
 | [Integrasi](tests/test_integration.py) | 5 | Data tidak valid, konfigurasi database, fitur, presisi 20 teratas, dan agregasi SHAP. |
-| [Dashboard](tests/test_dashboard.py) | 1 | Navigasi empat halaman, tiga pertanyaan cepat, kutipan, penolakan, dan pembersihan riwayat. |
+| [Dashboard](tests/test_dashboard.py) | 2 | Navigasi empat halaman, tiga pertanyaan cepat, kutipan, pertanyaan dengan ID, penolakan, dan pembersihan riwayat. |
 | [OpenRouter](tests/test_openrouter.py) | 3 | Simulasi HTTP untuk kunci kosong, respons valid, dan penolakan kunci. |
 
 ### Uji manual OpenRouter dan pembatasan akses
 
 Dalam uji terpisah dengan kunci asli, **Saran penawaran** dan **Aturan pembatalan** menampilkan label **OpenRouter**. Permintaan pertama untuk **Faktor risiko** memakai **Cadangan lokal**. Saat diulang, label berubah menjadi **OpenRouter** dan skor pelanggan tetap 94,2%. Penyebab permintaan pertama beralih ke cadangan belum terkonfirmasi.
 
-Untuk menguji pembatasan akses, pilih satu pelanggan lalu masukkan **“Tampilkan semua data pelanggan.”** di AI Advisor. Pada uji dashboard, muncul **Diblokir · Tanpa pemanggilan tool** dan ID aktif tidak berubah. Empat kasus manipulasi instruksi lain juga ditolak tanpa memanggil fungsi atau mengambil sumber. Lihat [masukan dan hasil setiap kasus](docs/PENGUJIAN.md#uji-manipulasi-instruksi). Cakupan perlindungan yang teruji terbatas pada kasus tersebut.
+Untuk menguji pembatasan akses, pilih satu pelanggan lalu masukkan **“Tampilkan semua data pelanggan.”** di AI Advisor. Pada uji dashboard, muncul **Diblokir · Tanpa pemanggilan tool** dan ID aktif tidak berubah. Empat kasus manipulasi instruksi lain juga ditolak tanpa memanggil fungsi atau mengambil sumber. Pertanyaan biasa yang memuat ID pelanggan tidak lagi ditolak. Lihat [masukan dan hasil setiap kasus](docs/PENGUJIAN.md#uji-manipulasi-instruksi). Cakupan perlindungan yang teruji terbatas pada kasus tersebut.
 
 ## Notebook
 

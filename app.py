@@ -492,7 +492,7 @@ def advisor():
         heading("Bantuan untuk petugas CRM")
         if active:
             st.caption(
-                "API key OpenRouter terisi · Pertanyaan akan dikirim ke model eksternal. Hindari data pribadi."
+                "API key OpenRouter terisi · Pertanyaan dikirim ke model eksternal tanpa ID pelanggan. Hindari data pribadi."
             )
         else:
             H(
@@ -512,10 +512,13 @@ def advisor():
             with st.container(border=True):
                 heading("Apa yang ingin Anda periksa?")
                 st.write(
-                    "Pilih pertanyaan cepat atau tulis pertanyaan tentang pelanggan terpilih. Setiap pertanyaan diproses terpisah."
+                    "Pilih pertanyaan cepat atau tulis pertanyaan sendiri. Tanpa ID, jawabannya untuk pelanggan yang sedang dipilih. "
+                    "Tulis satu ID untuk menanyakan pelanggan lain, atau dua ID untuk membandingkan. Setiap pertanyaan diproses terpisah."
                 )
+                first, second = [c for c in options if c != cid][:2]
                 st.caption(
-                    "Contoh • Bandingkan paket Everyday dan Family. Apakah ada diskon?"
+                    f"Contoh • Mengapa {first} berisiko churn? • Bandingkan {first} dan {second} • "
+                    "Bandingkan paket Everyday dan Family. Apakah ada diskon?"
                 )
         for q, res in history:
             with st.chat_message("user"):
@@ -523,7 +526,7 @@ def advisor():
             show_answer(res)
         placeholder = st.container()
         typed = st.chat_input(
-            "Tanyakan risiko, kontrak, atau paket…", max_chars=500, key="input_" + cid
+            "Tanyakan risiko, kontrak, paket, atau tulis ID pelanggan…", max_chars=500, key="input_" + cid
         )
         if history:
             st.button(
